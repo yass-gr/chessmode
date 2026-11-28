@@ -8,10 +8,27 @@
 	import TopNav from '#lib/components/TopNav.svelte';
 	import CourseEntry from '#lib/components/CourseEntry.svelte';
 	import { isImmersive, navKind } from '#lib/motion.ts';
+	import Splash from '#lib/components/Splash.svelte';
+	import { shouldShowSplash } from '#lib/splash/when.ts';
 
 	let { children } = $props();
 
 	const immersive = $derived(isImmersive(page.url.pathname));
+
+	const SPLASH_SEEN = 'chessmode/splash-seen';
+	function sessionFlag(): boolean {
+		try { return sessionStorage.getItem(SPLASH_SEEN) === '1'; } catch { return false; }
+	}
+	let splash = $state(shouldShowSplash({
+		automated: navigator.webdriver,
+		app: isNative() || matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
+		path: location.pathname,
+		seen: sessionFlag()
+	}));
+	function splashDone() {
+		splash = false;
+		try { sessionStorage.setItem(SPLASH_SEEN, '1'); } catch {}
+	}
 
 	/** Safari animates its own edge-swipe back; animating the pop again would play it twice. */
 	let edgeSwipeAt = 0;
@@ -62,4 +79,8 @@
 
 {#if !immersive}
 	<TabBar />
+{/if}
+
+{#if splash}
+	<Splash ondone={splashDone} />
 {/if}
